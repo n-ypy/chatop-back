@@ -2,34 +2,31 @@ package com.openclassrooms.chatop.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.openclassrooms.chatop.config.JwtConfig;
-import com.openclassrooms.chatop.config.SecurityConfig;
 import com.openclassrooms.chatop.dto.AuthResponse;
 import com.openclassrooms.chatop.exception.EmailAlreadyUsedException;
-import com.openclassrooms.chatop.exception.GlobalExceptionHandler;
 import com.openclassrooms.chatop.exception.InvalidCredentialsException;
+import com.openclassrooms.chatop.dto.UserResponse;
 import com.openclassrooms.chatop.service.AuthService;
 import com.openclassrooms.chatop.service.JwtService;
+import com.openclassrooms.chatop.service.UserService;
+import com.openclassrooms.chatop.support.ImportApiSecurity;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(AuthController.class)
-@Import({SecurityConfig.class, JwtConfig.class, JwtService.class, GlobalExceptionHandler.class})
-@TestPropertySource(properties = {
-        "app.jwt.secret=0123456789abcdef0123456789abcdef",
-        "app.jwt.expiration=PT1H"})
+@ImportApiSecurity
 class AuthControllerTest {
 
     private static final String VALID_REGISTER = """
@@ -38,8 +35,14 @@ class AuthControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private JwtService jwtService;
+
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private UserService userService;
 
     @Test
     void registerReturnsToken() throws Exception {
@@ -125,5 +128,42 @@ class AuthControllerTest {
     void swaggerUrlsAreNotProtected() throws Exception {
         // 404 (et non 401) : la sécurité laisse passer, la documentation arrivera à l'étape suivante
         mockMvc.perform(get("/v3/api-docs")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void meReturnsCurrentUser() throws Exception {
+        when(userService.getCurrentUser("test@test.com")).thenReturn(new UserResponse(1, "Test TEST",
+                "test@test.com", LocalDateTime.of(2022, 2, 2, 10, 0), LocalDateTime.of(2022, 8, 2, 10, 0)));
+
+        mockMvc.perform(get("/api/auth/me").with(jwt().jwt(token -> token.subject("test@test.com"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.name").value("Test TEST"))
+                .andExpect(jsonPath("$.email").value("test@test.com"))
+                .andExpect(jsonPath("$.created_at").value("2022/02/02"))
+                .andExpect(jsonPath("$.updated_at").value("2022/08/02"));
+    }
+
+    @Test
+    void meAcceptsTokenGeneratedByTheApplication() throws Exception {
+        when(userService.getCurrentUser("test@test.com")).thenReturn(new UserResponse(1, "Test TEST",
+                "test@test.com", LocalDateTime.now(), LocalDateTime.now()));
+        String token = jwtService.generateToken("test@test.com");
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void meRejectsTokenOfDeletedUser() throws Exception {
+        when(userService.getCurrentUser("ghost@test.com")).thenThrow(new InvalidCredentialsException());
+
+        mockMvc.perform(get("/api/auth/me").with(jwt().jwt(token -> token.subject("ghost@test.com"))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void meRequiresToken() throws Exception {
+        mockMvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
     }
 }
