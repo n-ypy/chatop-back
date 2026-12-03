@@ -13,6 +13,7 @@ import com.openclassrooms.chatop.dto.RentalRequest;
 import com.openclassrooms.chatop.dto.RentalResponse;
 import com.openclassrooms.chatop.entity.Rental;
 import com.openclassrooms.chatop.entity.User;
+import com.openclassrooms.chatop.exception.ForbiddenException;
 import com.openclassrooms.chatop.exception.InvalidCredentialsException;
 import com.openclassrooms.chatop.exception.InvalidImageException;
 import com.openclassrooms.chatop.exception.ResourceNotFoundException;
@@ -135,7 +136,7 @@ class RentalServiceTest {
         Rental rental = rental(1, owner(1));
         when(rentalRepository.findById(1)).thenReturn(Optional.of(rental));
 
-        rentalService.update(1, new RentalRequest("new name", BigDecimal.valueOf(50), BigDecimal.valueOf(60), "new"));
+        rentalService.update(1, "owner1@test.com", new RentalRequest("new name", BigDecimal.valueOf(50), BigDecimal.valueOf(60), "new"));
 
         assertThat(rental.getName()).isEqualTo("new name");
         assertThat(rental.getSurface()).isEqualTo(BigDecimal.valueOf(50));
@@ -149,6 +150,16 @@ class RentalServiceTest {
     void updateRejectsUnknownRental() {
         when(rentalRepository.findById(99)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> rentalService.update(99, REQUEST)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> rentalService.update(99, "owner1@test.com", REQUEST)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void updateRejectsAnotherUserThanTheOwner() {
+        Rental rental = rental(1, owner(1));
+        when(rentalRepository.findById(1)).thenReturn(Optional.of(rental));
+
+        assertThatThrownBy(() -> rentalService.update(1, "owner2@test.com", REQUEST))
+                .isInstanceOf(ForbiddenException.class);
+        assertThat(rental.getName()).isEqualTo("test house 1");
     }
 }

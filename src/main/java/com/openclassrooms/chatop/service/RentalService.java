@@ -4,6 +4,7 @@ import com.openclassrooms.chatop.dto.RentalRequest;
 import com.openclassrooms.chatop.dto.RentalResponse;
 import com.openclassrooms.chatop.entity.Rental;
 import com.openclassrooms.chatop.entity.User;
+import com.openclassrooms.chatop.exception.ForbiddenException;
 import com.openclassrooms.chatop.exception.InvalidCredentialsException;
 import com.openclassrooms.chatop.exception.ResourceNotFoundException;
 import com.openclassrooms.chatop.mapper.RentalMapper;
@@ -48,11 +49,14 @@ public class RentalService {
     }
 
     /**
-     * Met à jour les champs texte d'une location. La photo n'est pas modifiable.
+     * Met à jour les champs texte d'une location, réservée à son propriétaire. La photo n'est pas modifiable.
      */
     @Transactional
-    public void update(Integer id, RentalRequest request) {
+    public void update(Integer id, String requesterEmail, RentalRequest request) {
         Rental rental = rentalRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Rental", id));
+        if (!rental.getOwner().getEmail().equals(requesterEmail)) {
+            throw new ForbiddenException("Only the owner can modify this rental");
+        }
         rentalMapper.updateEntity(request, rental);
     }
 }

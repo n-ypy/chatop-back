@@ -45,8 +45,9 @@ public class RentalController {
     }
 
     @PutMapping(path = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public MessageResponse update(@PathVariable Integer id, @Valid @ModelAttribute RentalRequest request) {
-        rentalService.update(id, request);
+    public MessageResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id,
+            @Valid @ModelAttribute RentalRequest request) {
+        rentalService.update(id, jwt.getSubject(), request);
         return new MessageResponse("Rental updated !");
     }
 }

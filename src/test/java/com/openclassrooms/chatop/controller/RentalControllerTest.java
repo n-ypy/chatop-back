@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.openclassrooms.chatop.dto.RentalRequest;
+import com.openclassrooms.chatop.exception.ForbiddenException;
 import com.openclassrooms.chatop.exception.InvalidImageException;
 import com.openclassrooms.chatop.exception.ResourceNotFoundException;
 import com.openclassrooms.chatop.mapper.RentalMapper;
@@ -180,17 +181,18 @@ class RentalControllerTest {
 
     @Test
     void updateReturnsTheMockoonMessageAndPassesTheFormToTheService() throws Exception {
-        mockMvc.perform(updateForm(1, "dream house", "24", "30", "Lorem ipsum").with(jwt()))
+        mockMvc.perform(updateForm(1, "dream house", "24", "30", "Lorem ipsum")
+                        .with(jwt().jwt(token -> token.subject("owner1@test.com"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Rental updated !"));
 
-        verify(rentalService).update(1,
+        verify(rentalService).update(1, "owner1@test.com",
                 new RentalRequest("dream house", BigDecimal.valueOf(24), BigDecimal.valueOf(30), "Lorem ipsum"));
     }
 
     @Test
     void updateReturns404ForUnknownRental() throws Exception {
-        doThrow(new ResourceNotFoundException("Rental", 99)).when(rentalService).update(eq(99), any());
+        doThrow(new ResourceNotFoundException("Rental", 99)).when(rentalService).update(eq(99), any(), any());
 
         mockMvc.perform(updateForm(99, "dream house", "24", "30", "Lorem ipsum").with(jwt()))
                 .andExpect(status().isNotFound())
@@ -198,11 +200,22 @@ class RentalControllerTest {
     }
 
     @Test
+    void updateReturns403WhenTheUserIsNotTheOwner() throws Exception {
+        doThrow(new ForbiddenException("Only the owner can modify this rental")).when(rentalService)
+                .update(eq(1), eq("other@test.com"), any());
+
+        mockMvc.perform(updateForm(1, "dream house", "24", "30", "Lorem ipsum")
+                        .with(jwt().jwt(token -> token.subject("other@test.com"))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Only the owner can modify this rental"));
+    }
+
+    @Test
     void updateRejectsInvalidFields() throws Exception {
         mockMvc.perform(updateForm(1, "", "24", "30", "Lorem ipsum").with(jwt()))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().json("{}"));
-        verify(rentalService, never()).update(any(), any());
+        verify(rentalService, never()).update(any(), any(), any());
     }
 
     @Test
