@@ -1,4 +1,5 @@
 package com.openclassrooms.chatop.dto;
 
-public record LoginRequest(String email, String password) {
+import io.swagger.v3.oas.annotations.media.Schema;
+public record LoginRequest(@Schema(example = "test@test.com") String email, @Schema(example = "test!31") String password) {
 }
