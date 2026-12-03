@@ -1,13 +1,18 @@
 package com.openclassrooms.chatop.service;
 
+import com.openclassrooms.chatop.dto.RentalRequest;
 import com.openclassrooms.chatop.dto.RentalResponse;
+import com.openclassrooms.chatop.entity.User;
+import com.openclassrooms.chatop.exception.InvalidCredentialsException;
 import com.openclassrooms.chatop.exception.ResourceNotFoundException;
 import com.openclassrooms.chatop.mapper.RentalMapper;
 import com.openclassrooms.chatop.repository.RentalRepository;
+import com.openclassrooms.chatop.repository.UserRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
@@ -15,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class RentalService {
 
     private final RentalRepository rentalRepository;
+    private final UserRepository userRepository;
+    private final FileStorageService fileStorageService;
     private final RentalMapper rentalMapper;
 
     public List<RentalResponse> findAll() {
@@ -27,5 +34,15 @@ public class RentalService {
         return rentalRepository.findById(id)
                 .map(rentalMapper::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Rental", id));
+    }
+
+    /**
+     * Crée une location dont le propriétaire est l'utilisateur identifié par l'e-mail du JWT.
+     */
+    @Transactional
+    public void create(String ownerEmail, RentalRequest request, MultipartFile picture) {
+        User owner = userRepository.findByEmail(ownerEmail).orElseThrow(InvalidCredentialsException::new);
+        String pictureUrl = fileStorageService.store(picture);
+        rentalRepository.save(rentalMapper.toEntity(request, owner, pictureUrl));
     }
 }
