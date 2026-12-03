@@ -26,6 +26,13 @@ public class UserController {
 
     private final UserService userService;
 
+    /**
+     * Retourne un utilisateur à partir de son identifiant, par exemple pour afficher le nom du propriétaire
+     * d'une location.
+     *
+     * @param id identifiant de l'utilisateur
+     * @return l'utilisateur, sans son mot de passe ; 404 s'il n'existe pas
+     */
     @GetMapping("/{id}")
     @Operation(summary = "Get a user by id", description = "Used to display the name of a rental's owner.")
     @ApiResponse(responseCode = "200", description = "User found")

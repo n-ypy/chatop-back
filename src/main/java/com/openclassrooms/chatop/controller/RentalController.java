@@ -40,6 +40,11 @@ public class RentalController {
 
     private final RentalService rentalService;
 
+    /**
+     * Liste toutes les locations, triées par identifiant.
+     *
+     * @return les locations
+     */
     @GetMapping
     @Operation(summary = "List all rentals")
     @ApiResponse(responseCode = "200", description = "All rentals, ordered by id")
@@ -48,6 +53,12 @@ public class RentalController {
         return new RentalsResponse(rentalService.findAll());
     }
 
+    /**
+     * Retourne le détail d'une location.
+     *
+     * @param id identifiant de la location
+     * @return la location ; 404 si elle n'existe pas
+     */
     @GetMapping("/{id}")
     @Operation(summary = "Get a rental by id")
     @ApiResponse(responseCode = "200", description = "Rental found")
@@ -58,6 +69,14 @@ public class RentalController {
         return rentalService.findById(id);
     }
 
+    /**
+     * Crée une location dont le propriétaire est l'utilisateur connecté.
+     *
+     * @param jwt     token de l'utilisateur connecté
+     * @param request nom, surface, prix et description saisis dans le formulaire
+     * @param picture image de la location, enregistrée sur le serveur
+     * @return un message de confirmation ; 400 si un champ ou l'image est invalide
+     */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Create a rental",
             description = "Multipart form. The authenticated user becomes the owner.",
@@ -74,6 +93,15 @@ public class RentalController {
         return new MessageResponse("Rental created !");
     }
 
+    /**
+     * Modifie le nom, la surface, le prix et la description d'une location. La photo n'est pas modifiable.
+     *
+     * @param jwt     token de l'utilisateur connecté, qui doit être le propriétaire
+     * @param id      identifiant de la location
+     * @param request nouvelles valeurs saisies dans le formulaire
+     * @return un message de confirmation ; 403 si l'utilisateur n'est pas le propriétaire,
+     *         404 si la location n'existe pas
+     */
     @PutMapping(path = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Update a rental",
             description = "Multipart form, reserved to the owner of the rental. The picture cannot be changed.")

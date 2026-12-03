@@ -34,6 +34,12 @@ public class AuthController {
     private final AuthService authService;
     private final UserService userService;
 
+    /**
+     * Crée un compte utilisateur et ouvre directement une session.
+     *
+     * @param request nom, e-mail et mot de passe du nouvel utilisateur
+     * @return le JWT du nouvel utilisateur ; 400 si un champ est invalide ou si l'e-mail est déjà utilisé
+     */
     @PostMapping("/register")
     @Operation(summary = "Create an account", description = "Registers a new user and returns a JWT.")
     @ApiResponse(responseCode = "200", description = "Account created")
@@ -43,6 +49,12 @@ public class AuthController {
         return authService.register(request);
     }
 
+    /**
+     * Vérifie les identifiants d'un utilisateur et lui délivre un JWT.
+     *
+     * @param request e-mail et mot de passe
+     * @return le JWT de l'utilisateur ; 401 si l'e-mail est inconnu ou le mot de passe incorrect
+     */
     @PostMapping("/login")
     @Operation(summary = "Log in", description = "Checks the credentials and returns a JWT valid for 24 hours.")
     @ApiResponse(responseCode = "200", description = "Authenticated")
@@ -52,6 +64,12 @@ public class AuthController {
         return authService.login(request);
     }
 
+    /**
+     * Retourne l'utilisateur identifié par le JWT de la requête.
+     *
+     * @param jwt token de l'utilisateur connecté, injecté par Spring Security
+     * @return l'utilisateur connecté, sans son mot de passe
+     */
     @GetMapping("/me")
     @Operation(summary = "Get the current user", description = "Returns the user identified by the JWT.",
             security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH))

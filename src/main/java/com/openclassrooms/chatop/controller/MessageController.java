@@ -30,6 +30,14 @@ public class MessageController {
 
     private final MessageService messageService;
 
+    /**
+     * Enregistre un message adressé au propriétaire d'une location.
+     *
+     * @param jwt     token de l'utilisateur connecté, qui doit être l'auteur du message
+     * @param request location concernée, auteur et contenu du message
+     * @return un message de confirmation ; 403 si l'auteur n'est pas l'utilisateur connecté,
+     *         404 si la location ou l'auteur n'existe pas
+     */
     @PostMapping
     @Operation(summary = "Send a message about a rental",
             description = "The author (user_id) must be the user identified by the JWT.")
