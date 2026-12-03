@@ -177,4 +177,48 @@ class RentalControllerTest {
         }
         return form;
     }
+
+    @Test
+    void updateReturnsTheMockoonMessageAndPassesTheFormToTheService() throws Exception {
+        mockMvc.perform(updateForm(1, "dream house", "24", "30", "Lorem ipsum").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Rental updated !"));
+
+        verify(rentalService).update(1,
+                new RentalRequest("dream house", BigDecimal.valueOf(24), BigDecimal.valueOf(30), "Lorem ipsum"));
+    }
+
+    @Test
+    void updateReturns404ForUnknownRental() throws Exception {
+        doThrow(new ResourceNotFoundException("Rental", 99)).when(rentalService).update(eq(99), any());
+
+        mockMvc.perform(updateForm(99, "dream house", "24", "30", "Lorem ipsum").with(jwt()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Rental 99 not found"));
+    }
+
+    @Test
+    void updateRejectsInvalidFields() throws Exception {
+        mockMvc.perform(updateForm(1, "", "24", "30", "Lorem ipsum").with(jwt()))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().json("{}"));
+        verify(rentalService, never()).update(any(), any());
+    }
+
+    @Test
+    void updateRequiresToken() throws Exception {
+        mockMvc.perform(updateForm(1, "dream house", "24", "30", "Lorem ipsum"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private static MockMultipartHttpServletRequestBuilder updateForm(int id, String name, String surface,
+            String price, String description) {
+        MockMultipartHttpServletRequestBuilder form = multipart("/api/rentals/" + id);
+        form.with(request -> {
+            request.setMethod("PUT");
+            return request;
+        });
+        form.param("name", name).param("surface", surface).param("price", price).param("description", description);
+        return form;
+    }
 }

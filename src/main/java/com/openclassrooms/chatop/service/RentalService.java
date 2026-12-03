@@ -2,6 +2,7 @@ package com.openclassrooms.chatop.service;
 
 import com.openclassrooms.chatop.dto.RentalRequest;
 import com.openclassrooms.chatop.dto.RentalResponse;
+import com.openclassrooms.chatop.entity.Rental;
 import com.openclassrooms.chatop.entity.User;
 import com.openclassrooms.chatop.exception.InvalidCredentialsException;
 import com.openclassrooms.chatop.exception.ResourceNotFoundException;
@@ -44,5 +45,14 @@ public class RentalService {
         User owner = userRepository.findByEmail(ownerEmail).orElseThrow(InvalidCredentialsException::new);
         String pictureUrl = fileStorageService.store(picture);
         rentalRepository.save(rentalMapper.toEntity(request, owner, pictureUrl));
+    }
+
+    /**
+     * Met à jour les champs texte d'une location. La photo n'est pas modifiable.
+     */
+    @Transactional
+    public void update(Integer id, RentalRequest request) {
+        Rental rental = rentalRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Rental", id));
+        rentalMapper.updateEntity(request, rental);
     }
 }

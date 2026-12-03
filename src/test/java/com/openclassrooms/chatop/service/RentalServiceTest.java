@@ -16,6 +16,7 @@ import com.openclassrooms.chatop.entity.User;
 import com.openclassrooms.chatop.exception.InvalidCredentialsException;
 import com.openclassrooms.chatop.exception.InvalidImageException;
 import com.openclassrooms.chatop.exception.ResourceNotFoundException;
+import com.openclassrooms.chatop.exception.ResourceNotFoundException;
 import com.openclassrooms.chatop.mapper.RentalMapper;
 import com.openclassrooms.chatop.repository.RentalRepository;
 import com.openclassrooms.chatop.repository.UserRepository;
@@ -127,5 +128,27 @@ class RentalServiceTest {
         assertThatThrownBy(() -> rentalService.create("owner1@test.com", REQUEST, null))
                 .isInstanceOf(InvalidImageException.class);
         verify(rentalRepository, never()).save(any());
+    }
+
+    @Test
+    void updateChangesTheEditableFieldsAndKeepsPictureAndOwner() {
+        Rental rental = rental(1, owner(1));
+        when(rentalRepository.findById(1)).thenReturn(Optional.of(rental));
+
+        rentalService.update(1, new RentalRequest("new name", BigDecimal.valueOf(50), BigDecimal.valueOf(60), "new"));
+
+        assertThat(rental.getName()).isEqualTo("new name");
+        assertThat(rental.getSurface()).isEqualTo(BigDecimal.valueOf(50));
+        assertThat(rental.getPrice()).isEqualTo(BigDecimal.valueOf(60));
+        assertThat(rental.getDescription()).isEqualTo("new");
+        assertThat(rental.getPicture()).isEqualTo("https://example.com/house.jpg");
+        assertThat(rental.getOwner().getId()).isEqualTo(1);
+    }
+
+    @Test
+    void updateRejectsUnknownRental() {
+        when(rentalRepository.findById(99)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> rentalService.update(99, REQUEST)).isInstanceOf(ResourceNotFoundException.class);
     }
 }

@@ -25,4 +25,11 @@ public class RentalMapper {
         rental.setOwner(owner);
         return rental;
     }
+
+    public void updateEntity(RentalRequest request, Rental rental) {
+        rental.setName(request.name());
+        rental.setSurface(request.surface());
+        rental.setPrice(request.price());
+        rental.setDescription(request.description());
+    }
 }
