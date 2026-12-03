@@ -87,7 +87,8 @@ tourne, arrêtez-le avant.
 
 ### 5. Lancer le front
 
-Dans le dépôt du front :
+Dans le dépôt du front (https://github.com/n-ypy/Mod-lisez-et-impl-mentez-le-back-end-en-utilisant-du-code-Java-maintenable),
+qui n'est pas modifié :
 
 ```bash
 npm install
@@ -128,6 +129,13 @@ Sans token valide, la réponse est `401`.
 Les formats de réponse reprennent ceux de l'environnement Mockoon (propriétés en `snake_case`, dates au format
 `yyyy/MM/dd`). Une erreur de validation renvoie `400` et `{}`.
 
+Les codes `400` sur les créations et modifications, `403` et `404` complètent ceux de l'environnement Mockoon, qui
+ne définit que `200` et `401` (et `400` pour l'inscription et les messages) :
+
+- `404` : la location ou l'utilisateur demandé n'existe pas ;
+- `403` : seul le propriétaire peut modifier une location, et un message ne peut être envoyé qu'au nom de
+  l'utilisateur connecté.
+
 ## Configuration
 
 Les propriétés se trouvent dans [`application.properties`](src/main/resources/application.properties) :
@@ -165,6 +173,25 @@ com.openclassrooms.chatop
 ├── repository    interfaces Spring Data JPA
 └── service       logique métier
 ```
+
+## Modèle de données
+
+Le schéma MySQL (`ressources/sql/script.sql`) contient trois tables, chacune représentée par une entité JPA.
+
+| Entité | Table | Champs |
+|---|---|---|
+| `User` | `USERS` | `id`, `email` (unique), `name`, `password` (haché avec BCrypt), `created_at`, `updated_at` |
+| `Rental` | `RENTALS` | `id`, `name`, `surface`, `price`, `picture` (URL), `description`, `owner_id`, `created_at`, `updated_at` |
+| `Message` | `MESSAGES` | `id`, `rental_id`, `user_id`, `message`, `created_at`, `updated_at` |
+
+Relations :
+
+- un utilisateur possède plusieurs locations (`RENTALS.owner_id` vers `USERS.id`) ;
+- un utilisateur écrit plusieurs messages (`MESSAGES.user_id` vers `USERS.id`) ;
+- une location reçoit plusieurs messages (`MESSAGES.rental_id` vers `RENTALS.id`).
+
+Les entités ne sont jamais renvoyées telles quelles par l'API : les controllers échangent des DTO, ce qui évite
+d'exposer par exemple le mot de passe haché.
 
 ## Sécurité
 
