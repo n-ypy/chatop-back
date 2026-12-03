@@ -34,3 +34,6 @@ build/
 
 # Credentials locaux (BDD, JWT)
 .env
+
+# Images uploadées
+/uploads/

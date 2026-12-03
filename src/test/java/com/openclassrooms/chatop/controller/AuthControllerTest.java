@@ -166,4 +166,10 @@ class AuthControllerTest {
     void meRequiresToken() throws Exception {
         mockMvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void uploadedPicturesArePublic() throws Exception {
+        // 404 (et non 401) : la sécurité laisse passer, le fichier n'existe simplement pas dans ce test
+        mockMvc.perform(get("/uploads/house.png")).andExpect(status().isNotFound());
+    }
 }

@@ -23,7 +23,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Map<String, Object> EMPTY_BODY = Map.of();
 
-    @ExceptionHandler(EmailAlreadyUsedException.class)
+    @ExceptionHandler({EmailAlreadyUsedException.class, InvalidImageException.class})
     public ResponseEntity<Map<String, Object>> handleBadRequest() {
         return ResponseEntity.badRequest().body(EMPTY_BODY);
     }
