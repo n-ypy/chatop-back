@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import com.openclassrooms.chatop.dto.UserResponse;
 import com.openclassrooms.chatop.entity.User;
 import com.openclassrooms.chatop.exception.InvalidCredentialsException;
+import com.openclassrooms.chatop.exception.ResourceNotFoundException;
 import com.openclassrooms.chatop.mapper.UserMapper;
 import com.openclassrooms.chatop.repository.UserRepository;
 import java.util.Optional;
@@ -51,5 +52,26 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.getCurrentUser("ghost@test.com"))
                 .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    @Test
+    void getByIdReturnsTheUser() {
+        User user = new User();
+        user.setId(2);
+        user.setName("Owner Name");
+        user.setEmail("owner@test.com");
+        when(userRepository.findById(2)).thenReturn(Optional.of(user));
+
+        UserResponse response = userService.getById(2);
+
+        assertThat(response.id()).isEqualTo(2);
+        assertThat(response.name()).isEqualTo("Owner Name");
+    }
+
+    @Test
+    void getByIdRejectsUnknownId() {
+        when(userRepository.findById(99)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.getById(99)).isInstanceOf(ResourceNotFoundException.class);
     }
 }
