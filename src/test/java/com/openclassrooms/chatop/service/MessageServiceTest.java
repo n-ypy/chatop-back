@@ -61,7 +61,8 @@ class MessageServiceTest {
     void sendRejectsUnknownRental() {
         when(rentalRepository.findById(1)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> messageService.send(SENDER_EMAIL, REQUEST)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> messageService.send(SENDER_EMAIL, REQUEST))
+                .isInstanceOf(ResourceNotFoundException.class);
         verify(messageRepository, never()).save(any());
     }
 
@@ -70,7 +71,8 @@ class MessageServiceTest {
         when(rentalRepository.findById(1)).thenReturn(Optional.of(rental(1, owner(1))));
         when(userRepository.findById(2)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> messageService.send(SENDER_EMAIL, REQUEST)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> messageService.send(SENDER_EMAIL, REQUEST))
+                .isInstanceOf(ResourceNotFoundException.class);
         verify(messageRepository, never()).save(any());
     }
 

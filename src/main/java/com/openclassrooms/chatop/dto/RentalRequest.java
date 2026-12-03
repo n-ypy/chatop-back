@@ -14,7 +14,9 @@ import java.math.BigDecimal;
  */
 public record RentalRequest(
         @Schema(example = "Dream house") @NotBlank @Size(max = 255) String name,
-        @Schema(description = "Surface in m2", example = "24") @NotNull @Positive @Digits(integer = 10, fraction = 0) BigDecimal surface,
-        @Schema(description = "Price per night in euros", example = "30") @NotNull @Positive @Digits(integer = 10, fraction = 0) BigDecimal price,
+        @Schema(description = "Surface in m2", example = "24")
+        @NotNull @Positive @Digits(integer = 10, fraction = 0) BigDecimal surface,
+        @Schema(description = "Price per night in euros", example = "30")
+        @NotNull @Positive @Digits(integer = 10, fraction = 0) BigDecimal price,
         @Schema(example = "A lovely house near the sea") @NotBlank @Size(max = 2000) String description) {
 }

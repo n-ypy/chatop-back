@@ -136,7 +136,8 @@ class RentalServiceTest {
         Rental rental = rental(1, owner(1));
         when(rentalRepository.findById(1)).thenReturn(Optional.of(rental));
 
-        rentalService.update(1, "owner1@test.com", new RentalRequest("new name", BigDecimal.valueOf(50), BigDecimal.valueOf(60), "new"));
+        rentalService.update(1, "owner1@test.com",
+                new RentalRequest("new name", BigDecimal.valueOf(50), BigDecimal.valueOf(60), "new"));
 
         assertThat(rental.getName()).isEqualTo("new name");
         assertThat(rental.getSurface()).isEqualTo(BigDecimal.valueOf(50));
@@ -150,7 +151,8 @@ class RentalServiceTest {
     void updateRejectsUnknownRental() {
         when(rentalRepository.findById(99)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> rentalService.update(99, "owner1@test.com", REQUEST)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> rentalService.update(99, "owner1@test.com", REQUEST))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
