@@ -13,6 +13,7 @@ import com.openclassrooms.chatop.dto.MessageRequest;
 import com.openclassrooms.chatop.entity.Message;
 import com.openclassrooms.chatop.entity.Rental;
 import com.openclassrooms.chatop.entity.User;
+import com.openclassrooms.chatop.exception.ForbiddenException;
 import com.openclassrooms.chatop.exception.ResourceNotFoundException;
 import com.openclassrooms.chatop.repository.MessageRepository;
 import com.openclassrooms.chatop.repository.RentalRepository;
@@ -28,6 +29,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class MessageServiceTest {
 
+    private static final String SENDER_EMAIL = "owner2@test.com";
     private static final MessageRequest REQUEST = new MessageRequest(1, 2, "Bonjour");
 
     @Mock
@@ -46,7 +48,7 @@ class MessageServiceTest {
         when(rentalRepository.findById(1)).thenReturn(Optional.of(rental));
         when(userRepository.findById(2)).thenReturn(Optional.of(sender));
 
-        messageService.send(REQUEST);
+        messageService.send(SENDER_EMAIL, REQUEST);
 
         ArgumentCaptor<Message> saved = ArgumentCaptor.forClass(Message.class);
         verify(messageRepository).save(saved.capture());
@@ -59,7 +61,7 @@ class MessageServiceTest {
     void sendRejectsUnknownRental() {
         when(rentalRepository.findById(1)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> messageService.send(REQUEST)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> messageService.send(SENDER_EMAIL, REQUEST)).isInstanceOf(ResourceNotFoundException.class);
         verify(messageRepository, never()).save(any());
     }
 
@@ -68,7 +70,17 @@ class MessageServiceTest {
         when(rentalRepository.findById(1)).thenReturn(Optional.of(rental(1, owner(1))));
         when(userRepository.findById(2)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> messageService.send(REQUEST)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> messageService.send(SENDER_EMAIL, REQUEST)).isInstanceOf(ResourceNotFoundException.class);
+        verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void sendRejectsMessageWrittenOnBehalfOfAnotherUser() {
+        when(rentalRepository.findById(1)).thenReturn(Optional.of(rental(1, owner(1))));
+        when(userRepository.findById(2)).thenReturn(Optional.of(owner(2)));
+
+        assertThatThrownBy(() -> messageService.send("owner3@test.com", REQUEST))
+                .isInstanceOf(ForbiddenException.class);
         verify(messageRepository, never()).save(any());
     }
 }
