@@ -1,6 +1,7 @@
 package com.openclassrooms.chatop.service;
 
 import com.openclassrooms.chatop.dto.RentalResponse;
+import com.openclassrooms.chatop.exception.ResourceNotFoundException;
 import com.openclassrooms.chatop.mapper.RentalMapper;
 import com.openclassrooms.chatop.repository.RentalRepository;
 import java.util.List;
@@ -20,5 +21,11 @@ public class RentalService {
         return rentalRepository.findAllByOrderByIdAsc().stream()
                 .map(rentalMapper::toResponse)
                 .toList();
+    }
+
+    public RentalResponse findById(Integer id) {
+        return rentalRepository.findById(id)
+                .map(rentalMapper::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("Rental", id));
     }
 }

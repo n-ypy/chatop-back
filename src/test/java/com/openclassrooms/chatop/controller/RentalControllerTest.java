@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.openclassrooms.chatop.exception.ResourceNotFoundException;
 import com.openclassrooms.chatop.mapper.RentalMapper;
 import com.openclassrooms.chatop.service.RentalService;
 import com.openclassrooms.chatop.support.ImportApiSecurity;
@@ -60,5 +61,31 @@ class RentalControllerTest {
     @Test
     void findAllRequiresToken() throws Exception {
         mockMvc.perform(get("/api/rentals")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void findByIdReturnsTheRental() throws Exception {
+        when(rentalService.findById(1)).thenReturn(mapper.toResponse(rental(1, owner(1))));
+
+        mockMvc.perform(get("/api/rentals/1").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.name").value("test house 1"))
+                .andExpect(jsonPath("$.picture").value("https://example.com/house.jpg"))
+                .andExpect(jsonPath("$.owner_id").value(1));
+    }
+
+    @Test
+    void findByIdReturns404ForUnknownRental() throws Exception {
+        when(rentalService.findById(99)).thenThrow(new ResourceNotFoundException("Rental", 99));
+
+        mockMvc.perform(get("/api/rentals/99").with(jwt()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Rental 99 not found"));
+    }
+
+    @Test
+    void findByIdRequiresToken() throws Exception {
+        mockMvc.perform(get("/api/rentals/1")).andExpect(status().isUnauthorized());
     }
 }
