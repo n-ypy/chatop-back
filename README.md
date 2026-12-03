@@ -20,7 +20,7 @@ Mockoon et alimente le front Angular du projet, qui n'est pas modifié.
 ### 1. Récupérer le projet
 
 ```bash
-git clone <url-du-depot> chatop-back
+git clone https://github.com/n-ypy/chatop-back.git
 cd chatop-back
 ```
 
